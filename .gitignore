@@ -1,0 +1,57 @@
+﻿# Environment and secrets
+**/.env
+**/.env.*
+!**/.env.example
+
+# Dependencies
+**/vendor/
+**/node_modules/
+
+# Python
+**/__pycache__/
+**/*.py[cod]
+**/.venv/
+**/venv/
+
+# Laravel generated files
+ParallelProgramming/storage/logs/*
+ParallelProgramming/storage/framework/cache/*
+ParallelProgramming/storage/framework/sessions/*
+ParallelProgramming/storage/framework/views/*
+ParallelProgramming/bootstrap/cache/*.php
+ParallelProgramming/public/hot
+ParallelProgramming/public/build/
+
+# IDE and operating system
+**/.idea/
+**/.vscode/
+.DS_Store
+Thumbs.db
+
+# Generated food image references
+ParallelProgramming/food_images*.csv
+
+# Generated performance test output
+ParallelProgramming/test/report/
+ParallelProgramming/test/results.jtl
+ParallelProgramming/test/statistics.json
+ParallelProgramming/test/users.csv
+
+# Images
+*.jpg
+*.jpeg
+*.png
+*.gif
+*.jfif
+*.webp
+*.bmp
+*.tif
+*.tiff
+*.svg
+*.ico
+
+# Generated performance test output
+ParallelProgramming/test/report/
+ParallelProgramming/test/results.jtl
+ParallelProgramming/test/statistics.json
+ParallelProgramming/test/users.csv
