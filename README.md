@@ -1,115 +1,51 @@
 ﻿# AVOCADO — Personalized AI Meal Planning Application
 
-AVOCADO is a personalized meal-planning application that generates weekly meal plans based on a user's profile, nutritional goals, dietary preferences, allergies, and health conditions.
+AVOCADO is a personalized meal-planning application that generates weekly meal plans according to each user's nutritional requirements, dietary preferences, allergies, health conditions, and personal goals.
 
-The project combines a Flutter frontend, a Laravel REST API backend, a Python FastAPI meal-generation service, and an Experta-based rule engine. MySQL is used to store user information, food data, and generated meal plans.
+The project combines a Flutter mobile application, a Laravel REST API, a Python-based meal-generation service, and rule-based artificial intelligence using Experta. MySQL stores user profiles, food information, and generated meal plans.
 
-The main goal is to generate meal plans that are not only nutritionally appropriate but also respect individual dietary restrictions and preferences.
+The system combines nutritional calculations, food classification, expert-system rules, and meal-scoring techniques to produce meal plans tailored to individual needs.
 
 ## 1. Main Features
 
-- **Personalized meal planning:** Generates a seven-day meal plan based on the user's profile and nutritional requirements.
-- **Nutritional calculations:** Calculates daily calorie requirements, macronutrients, and water intake.
-- **Rule-based food filtering:** Uses Experta to reject foods that conflict with allergies, dietary preferences, or health conditions.
-- **Intelligent meal selection:** Scores suitable foods according to nutritional targets, meal type, user goals, and variety.
-- **Food classification:** Uses an Ollama language model in a separate processing pipeline to classify foods into meal categories.
-- **User authentication:** Uses Laravel Sanctum to authenticate users and protect API requests.
-- **Food information and images:** Retrieves food information from MySQL and serves food images through Laravel.
+- **Personalized meal planning:** Generates seven-day meal plans based on user profiles and nutritional requirements.
+- **Nutritional calculations:** Calculates daily calorie requirements, macronutrient targets, and estimated water intake.
+- **Dietary restriction handling:** Identifies and excludes foods that conflict with allergies, dietary preferences, or health conditions.
+- **Intelligent meal selection:** Evaluates suitable foods using scoring rules that consider nutritional value, meal category, personal goals, and variety.
+- **Food classification:** Combines language-model classification with deterministic, rule-based food-property classification.
+- **User management:** Provides registration, authentication, profile management, and other application services.
+- **Food information:** Stores nutritional information and food properties in a centralized database and provides food images to the application.
 
 ## 2. System Architecture
 
-The application consists of several components that work together.
+AVOCADO is composed of several components, each responsible for a specific part of the application.
 
 | Component | Responsibility |
 |---|---|
-| Flutter | User interface and communication with the backend services |
-| Laravel | Authentication, user management, application APIs, and food image serving |
-| FastAPI | Receives meal-generation requests and coordinates the Python meal engine |
-| Experta | Applies rule-based filtering and scoring to food items |
-| MySQL | Stores users, food information, and generated meal plans |
-| Ollama | Used by a separate food-classification script |
+| Flutter | Mobile user interface and interaction with the application |
+| Laravel | REST API, authentication, user management, and application services |
+| Python / FastAPI | Meal-generation API and coordination of the meal-generation process |
+| Experta | Rule-based food classification, filtering, and meal scoring |
+| MySQL | Persistent storage for users, food information, and meal plans |
+| Ollama | Language-model-based food meal-category classification |
+| Pandas | Food dataset loading and processing |
 
-### Meal generation architecture
+### How the components work together
 
-**Important:** Flutter communicates directly with FastAPI when generating a meal plan. Laravel does not forward the meal-generation request to Python.
+The application uses Flutter as its user interface, Laravel as its main application backend, and Python as the intelligent meal-generation service.
 
-The communication flow is:
+The overall workflow is:
 
-```text
-                    Flutter Application
-                            |
-                            |
-                  POST /generate
-                  Authorization: Bearer token
-                            |
-                            v
-                    Python FastAPI
-                      Port 8000
-                            |
-                            |
-                  Validate access token
-                            |
-                            v
-                    Laravel API
-                      Port 9000
-                            |
-                            |
-                    GET /api/user
-                            |
-                            v
-                  Authenticated user
-                            |
-                            |
-                            v
-                    Python FastAPI
-                            |
-                  Retrieve user profile
-                    and food information
-                            |
-                            v
-                     MySQL Database
-                            |
-                            v
-                  Nutrition calculations
-                            |
-                            v
-                   Experta Rule Engine
-                            |
-                            v
-                  Meal selection and scoring
-                            |
-                            v
-                 Save weekly plan in MySQL
-                            |
-                            v
-                    Return JSON response
-                            |
-                            v
-                    Flutter Application
-```
+1. Users interact with the Flutter application to register, complete their profiles, specify dietary preferences, and set personal goals.
+2. Laravel handles authentication and manages the application's user-related data through its REST API.
+3. When a user requests a weekly meal plan, the Python FastAPI service authenticates the request using the user's Laravel access token.
+4. The Python service retrieves the user's complete profile and available food information from MySQL.
+5. The meal-generation engine calculates nutritional requirements and applies Experta rules to identify suitable foods.
+6. The scoring system evaluates the remaining foods and selects appropriate candidates for each meal.
+7. The generated meals are stored in MySQL and returned to the Flutter application.
+8. Laravel also provides the application's other API functionality, including user management, food information, meal-related operations, progress tracking, and food image access.
 
-### How the communication works
-
-1. The user requests a weekly meal plan from the Flutter application.
-2. Flutter sends a `POST /generate` request directly to the FastAPI service, including the user's Laravel Sanctum Bearer token.
-3. FastAPI sends a request to Laravel's `GET /api/user` endpoint with that token.
-4. Laravel validates the token and returns the authenticated user's information.
-5. Python uses the authenticated user's ID to retrieve the complete profile and relevant food information directly from MySQL.
-6. The Python meal engine calculates nutritional requirements, filters unsuitable foods, and generates the weekly plan.
-7. The generated meals are saved directly into the MySQL `planned_meals` table.
-8. FastAPI returns the generated plan as JSON to Flutter.
-
-Laravel is therefore responsible for authentication and other application APIs, while Python handles the actual meal-generation process.
-
-### Services that must be running
-
-For the normal meal-generation workflow, the following services must be available:
-
-- MySQL database.
-- Laravel backend on port `9000`.
-- Python FastAPI service on port `8000`.
-
-Ollama is **not required** for normal weekly meal generation. It is only used by the separate food-classification script.
+The project also includes a separate food-classification pipeline that prepares food information and assigns dietary, nutritional, and meal-category properties to food items.
 
 ## 3. Project Structure
 
@@ -129,8 +65,6 @@ Avocado/
 │   │   └── migrations/
 │   │
 │   ├── public/
-│   │   └── storage/
-│   │
 │   ├── resources/
 │   ├── routes/
 │   │   └── api.php
@@ -155,57 +89,60 @@ Avocado/
 
 **`meal_engine_3.py`**
 
-The main Python meal-generation service. It contains:
-
-- FastAPI endpoints.
-- Laravel token validation.
-- MySQL database connections and queries.
-- User profile and food retrieval.
-- Nutritional calculations.
-- Experta filtering and scoring engines.
-- Meal selection logic.
-- Weekly plan generation and database storage.
+The main Python meal-generation service. It contains the FastAPI endpoints, authentication integration, database access, nutritional calculations, Experta filtering and scoring engines, meal-selection logic, and weekly plan generation.
 
 **`project2_1.py`**
 
-A separate food-classification and processing script. It communicates with Ollama to classify food items into breakfast, lunch, dinner, and snack categories. It also uses Experta to validate classification results.
+The food-classification and processing pipeline. It combines Ollama-based meal-category classification with Experta-based food-property classification and a separate Experta validation engine.
 
 **`ParallelProgramming/`**
 
-The Laravel backend. It handles authentication, user registration, profiles, onboarding information, food-related endpoints, meal-related APIs, progress tracking, and other application functionality.
+The Laravel backend. It contains the REST API, authentication, controllers, models, database migrations, and services responsible for the application's backend functionality.
 
 **`comprehensive_foods_usda.csv`**
 
-The food dataset used in the project's food-data processing workflow.
+The food dataset used by the food-classification pipeline.
 
 **`requirements.txt`**
 
-Contains the Python dependencies required by the Python services and scripts.
+The Python dependencies required by the meal-generation service and food-processing script.
 
 ## 4. Python Meal Generation Engine
 
-The main meal-generation service is implemented in `meal_engine_3.py` using FastAPI and Experta.
+The main meal-generation logic is implemented in `meal_engine_3.py`, using Python, FastAPI, MySQL, and Experta.
 
-It is divided into several logical stages.
+The generation process consists of several stages.
 
-### 4.1 User Authentication and Data Retrieval
+### 4.1 Authentication and Data Retrieval
 
-FastAPI receives the Bearer token from Flutter and validates it through Laravel.
+FastAPI receives the authenticated user's Laravel Sanctum Bearer token and validates it through Laravel's API.
 
-After authentication, Python retrieves the user's profile from MySQL, including information such as:
+After successful authentication, the Python service retrieves the user's complete profile from MySQL.
+
+The profile contains information such as:
 
 - Age, gender, height, and weight.
 - Dietary preferences.
-- Daily meal preferences.
+- Preferred number of daily meals.
 - Allergies.
 - Health conditions.
-- Personal goal.
+- Personal nutritional goal.
 
-It also retrieves available foods and their nutritional information, including calories, protein, carbohydrates, fats, ingredients, dietary flags, and meal-category flags.
+The engine also retrieves available foods and their associated information, including:
+
+- Calories, protein, carbohydrates, and fat.
+- Ingredients and food names.
+- Meal-category suitability.
+- Dietary properties.
+- Health-related properties.
+- Allergen information.
+- Food image paths.
+
+This information provides the input required by the nutritional and rule-based processing stages.
 
 ### 4.2 Nutritional Calculations
 
-The engine calculates the user's nutritional requirements using the Mifflin-St Jeor equation.
+The engine estimates the user's daily nutritional requirements using the Mifflin-St Jeor equation.
 
 **Basal Metabolic Rate (BMR)**
 
@@ -225,11 +162,13 @@ Weight is measured in kilograms and height in centimeters.
 
 **Daily calorie requirements**
 
+The maintenance calorie estimate is calculated using an activity factor of 1.4:
+
 ```text
 Maintenance Calories = BMR × 1.4
 ```
 
-The engine then adjusts the calorie target according to the user's goal:
+The engine then adjusts the target according to the user's goal:
 
 | Goal | Calorie adjustment |
 |---|---:|
@@ -238,7 +177,7 @@ The engine then adjusts the calorie target according to the user's goal:
 | Gain weight | +500 kcal |
 | Build muscle | 0 kcal |
 
-The resulting target has a minimum floor of 1200 kcal. If the calculated value falls below this threshold, the engine also returns a safety warning.
+The resulting calorie target has a minimum floor of 1200 kcal. If the calculated target falls below this value, the engine also returns a safety warning.
 
 **Macronutrient distribution**
 
@@ -258,6 +197,8 @@ The engine converts these percentages into grams using 4 kcal per gram of protei
 
 **Water intake**
 
+The estimated daily water requirement is calculated as:
+
 ```text
 Daily Water Intake = Weight × 0.035
 ```
@@ -266,7 +207,7 @@ The result is expressed in liters.
 
 **Daily meal distribution**
 
-The daily calorie target is divided as follows:
+The daily calorie target is divided between the four meal categories:
 
 | Meal | Percentage |
 |---|---:|
@@ -275,47 +216,53 @@ The daily calorie target is divided as follows:
 | Dinner | 25% |
 | Snacks | 15% |
 
+These targets guide the selection and portioning of foods.
+
 ### 4.3 Experta Food Filtering Engine
 
-The `FoodFilterEngine` uses Experta rules to determine which foods are suitable for a user.
+The `FoodFilterEngine` uses Experta to apply dietary and health-related rules to the available food items.
 
-Instead of relying on a single generic filter, the engine applies multiple rules based on the user's profile.
+Each food is evaluated against the user's profile. Rules identify foods that should be excluded because they conflict with the user's restrictions or health requirements.
 
 Examples include:
 
 - Rejecting alcohol and pork.
-- Rejecting foods containing ingredients associated with the user's allergies.
-- Applying vegan, vegetarian, and halal restrictions.
-- Applying diabetes-related sugar restrictions.
+- Excluding foods containing ingredients associated with the user's allergies.
+- Enforcing vegan, vegetarian, and halal preferences.
+- Applying sugar restrictions for diabetes.
 - Applying sodium restrictions for hypertension and heart disease.
 - Applying saturated-fat and cholesterol restrictions for relevant health conditions.
 - Rejecting gluten-containing foods for users with celiac disease.
 - Applying protein restrictions for kidney disease.
-- Rejecting foods containing ingredients the user dislikes.
+- Excluding foods containing ingredients the user dislikes.
 
-The engine uses facts such as `UserProfile`, `FoodItem`, and `Rejected` to represent the information being evaluated.
+The engine uses Experta facts such as `UserProfile`, `FoodItem`, and `Rejected` to represent the information being evaluated.
 
-When a rule is triggered, a rejection fact is created. The final allowed-food list excludes rejected food IDs.
+When a rule identifies an unsuitable food, it creates a rejection fact. The final allowed-food list excludes all rejected food IDs.
+
+This filtering stage ensures that unsuitable foods are removed before meal selection begins.
 
 ### 4.4 Experta Meal Scoring Engine
 
-After unsuitable foods have been removed, the `MealScoringEngine` evaluates the remaining candidates.
+After filtering, the `MealScoringEngine` evaluates the remaining food candidates.
 
-The engine applies scoring rules that consider:
+It applies scoring rules that consider nutritional properties, the user's goals, meal categories, and variety.
 
-- Protein and fiber content.
-- The user's nutritional goal.
-- The meal category.
-- Calorie requirements.
-- Foods already used in the plan.
+Examples of scoring considerations include:
+
+- High protein and fiber content.
+- Suitability for muscle gain or weight loss.
+- Compatibility with the current meal category.
+- Proximity to the remaining calorie target.
+- Foods already selected for the weekly plan.
 - Repeated protein sources.
 - Foods that are less appropriate for a particular meal.
 - Late-night meal preferences.
 
-Examples:
+Some scoring effects include:
 
 | Condition | Scoring effect |
-|---|---|
+|---|---:|
 | High protein | Bonus |
 | High fiber | Bonus |
 | Suitable for muscle gain | Bonus |
@@ -325,25 +272,25 @@ Examples:
 | Low-calorie food late at night | +25 |
 | Unsuitable meal category | Penalty |
 
-The calorie-proximity score also rewards foods that fit the remaining calorie target.
+The engine also calculates a calorie-proximity score to favor foods that fit the remaining calorie target.
 
-Experta is responsible for expressing the domain knowledge and decision rules. The actual iteration, candidate selection, and weekly scheduling are handled by ordinary Python code.
+Experta represents the application's decision-making knowledge through rules and facts. The actual iteration, candidate selection, portion calculations, and weekly scheduling are handled by ordinary Python code.
 
 ### 4.5 Meal Selection
 
-Once foods have been filtered and scored, the Python selection logic builds individual meals.
+Once filtering and scoring are complete, Python builds individual meals using the highest-scoring suitable foods.
 
-The selection process:
+The selection process is:
 
-1. Retrieves foods suitable for the current meal category.
-2. Removes duplicate food names.
-3. Scores the available candidates.
-4. Selects the highest-scoring candidate.
-5. Calculates a suitable serving size.
-6. Updates the remaining calorie target.
-7. Repeats selection when appropriate, with a maximum of two foods per meal.
+1. Retrieve foods suitable for the current meal category.
+2. Remove duplicate food names.
+3. Evaluate the available candidates using the scoring engine.
+4. Select the highest-scoring candidate.
+5. Calculate an appropriate serving size.
+6. Update the remaining calorie target.
+7. Repeat selection when appropriate, with a maximum of two foods per meal.
 
-Serving sizes are constrained to avoid extremely small or large portions. The engine also avoids exceeding the remaining calorie target.
+Serving sizes are constrained to avoid extremely small or large portions. The engine also adjusts portions to avoid exceeding the remaining calorie target.
 
 Food IDs are tracked to reduce repetition across the weekly plan. Lunch protein sources are also considered when selecting dinner.
 
@@ -356,11 +303,13 @@ The engine generates a seven-day plan containing:
 - Dinner.
 - Snacks.
 
-It calculates the meal targets, filters the food database, selects suitable foods, and saves the generated meals directly into MySQL.
+For each day, it selects suitable foods, calculates serving sizes, and records the nutritional information.
 
-The service removes the user's existing planned meals for the current Monday-to-Sunday week before inserting the newly generated plan.
+The generated meals are stored directly in the MySQL `planned_meals` table.
 
-The response includes meal information such as:
+Before generating a new plan, the service removes the user's existing planned meals for the current Monday-to-Sunday week.
+
+The generated response contains information such as:
 
 - Meal ID.
 - Food ID and name.
@@ -371,36 +320,30 @@ The response includes meal information such as:
 - Planned date.
 - Food image URL.
 
-Food image URLs are built using Laravel's storage URL, allowing Flutter to retrieve the images through the Laravel backend.
+Food image URLs use Laravel's public storage paths, allowing the Flutter application to retrieve the corresponding images.
 
 ## 5. Food Classification Pipeline
 
-The project includes a separate food-processing and classification pipeline implemented in `project2_1.py`.
+The project includes a separate food-data processing pipeline implemented in `project2_1.py`.
 
-This pipeline combines an Ollama language model with an Experta-based expert system to classify food items and determine their nutritional and dietary properties.
+Its purpose is to enrich the food dataset with meal-category, nutritional, dietary, and health-related classifications.
 
-It uses two complementary classification approaches:
+The pipeline combines two approaches:
 
-- **Ollama classification:** Determines which meal categories a food is suitable for.
-- **Experta classification:** Determines food properties using predefined knowledge-based rules and nutritional thresholds.
+- **Ollama:** Uses a language model to determine suitable meal categories for each food.
+- **Experta:** Applies deterministic rules to classify food properties and nutritional characteristics.
 
-A second Experta engine is then used to detect inconsistencies in the combined results.
+A second Experta engine checks the combined results for inconsistencies.
 
 ### 5.1 Dataset Preparation
 
-The script loads the food dataset from a CSV file using Pandas.
+The script loads `comprehensive_foods_usda.csv` using Pandas.
 
-Before classification, it normalizes food information, including:
+It normalizes food information, including names, categories, types, ingredients, and nutritional values.
 
-- Food names.
-- Food categories.
-- Food types.
-- Ingredients.
-- Nutritional values.
+It also prepares text fields for rule-based classification, allergen detection, and validation.
 
-It also prepares separate text fields for rule-based classification, allergen detection, and validation.
-
-A collection of scientific keyword dictionaries is defined to represent food-related knowledge, including:
+Keyword dictionaries and regular expressions are used to identify relevant food ingredients and properties, including:
 
 - Meat and seafood.
 - Dairy and eggs.
@@ -409,36 +352,32 @@ A collection of scientific keyword dictionaries is defined to represent food-rel
 - Gluten-containing ingredients.
 - Nuts and soy.
 - Other common allergens.
-- Added sugars and highly processed food indicators.
-
-These dictionaries are converted into regular expressions for consistent keyword detection.
+- Added sugars and processed-food indicators.
 
 ### 5.2 Ollama Meal-Category Classification
 
 The script communicates with a locally running Ollama service using the `llama3.1:8b` model.
 
-For each food item, it sends information such as its name, category, type, and ingredients.
+For each food item, it sends information such as the food name, category, type, and ingredients.
 
-The model is instructed to classify the food into four meal categories:
+The model classifies the food into four meal categories:
 
 - Breakfast.
 - Lunch.
 - Dinner.
 - Snacks.
 
-It returns structured JSON containing the food ID and the four classification values.
+It returns structured JSON containing the food ID and the corresponding classification values.
 
-The script parses the response, checks that the expected food items are present, and associates each result with its corresponding food ID.
+The script parses the response and associates each classification with its original food item.
 
 ### 5.3 Experta Food Classification Engine
 
-The `FoodClassificationEngine` is responsible for determining the dietary, nutritional, and health-related properties of each food item.
-
-Unlike the Ollama classification stage, this engine uses deterministic rules defined through Experta.
+The `FoodClassificationEngine` performs rule-based classification of food properties.
 
 It receives a `FoodProfile` fact containing the food's textual information and nutritional values.
 
-The engine evaluates rules to classify properties such as:
+Experta rules evaluate properties such as:
 
 | Property | Classification criteria |
 |---|---|
@@ -454,7 +393,7 @@ The engine evaluates rules to classify properties such as:
 | Muscle gain | Evaluates protein, calories, and saturated fat |
 | Diabetes friendly | Evaluates calories, carbohydrates, fiber, sugar, and protein |
 
-It also classifies:
+The engine also determines properties related to:
 
 - Alcohol presence.
 - Pork presence.
@@ -466,31 +405,29 @@ It also classifies:
 - Soy presence.
 - Seafood presence.
 
-For example, the vegan classification uses keyword rules to detect animal-derived ingredients, while the high-protein classification uses a nutritional threshold.
+For example, the vegan classification uses ingredient-related rules to identify animal-derived ingredients, while high-protein classification uses a nutritional threshold.
 
-The classification results are stored in the engine's result dictionary.
+The resulting properties are added to the food's classification data.
 
 ### 5.4 Experta Validation Engine
 
-After both classification stages have completed, their results are combined.
+After meal-category and food-property classifications have been produced, the results are combined and passed to the `FoodValidationEngine`.
 
-The `FoodValidationEngine` uses a separate set of Experta rules to identify potentially contradictory classifications.
+This separate Experta engine checks for contradictions and potentially incorrect classifications.
 
 Examples include:
 
-- A food classified as halal while its name or category contains a known haram indicator.
+- A food classified as halal despite containing a known haram indicator.
 - A food classified as vegetarian despite containing meat or seafood.
 - A food classified as vegan despite containing dairy, eggs, or seafood.
 - A food classified as both low-calorie and high-calorie.
 - A food classified as suitable for muscle gain without being classified as high-protein.
 
-If inconsistencies are detected, the food is written to a separate review file instead of the main output.
-
-This makes it possible to identify classifications that may need manual inspection.
+If inconsistencies are detected, the food is flagged for review rather than being included in the main validated output.
 
 ### 5.5 Output Files
 
-The script generates two CSV files:
+The pipeline generates two CSV files:
 
 **`food_classification_6.csv`**
 
@@ -498,65 +435,64 @@ Contains food items whose combined classifications pass the validation rules.
 
 **`needs_review.csv`**
 
-Contains food items with detected inconsistencies, together with the corresponding error descriptions.
+Contains food items with detected inconsistencies, together with descriptions of the corresponding validation errors.
 
-Both files contain the original food information and the newly generated classification properties.
+Both outputs preserve the original food information and include the newly generated classification properties.
 
-### 5.6 Overall Classification Workflow
+### 5.6 Classification Workflow
 
 ```text
-              Original Food Dataset
-                       |
-                       v
-                Pandas Data Loading
-                       |
-                       v
-                 Text Normalization
-                       |
-             +---------+---------+
-             |                   |
-             v                   v
-        Ollama LLM         Experta Classification
-             |                   |
-             v                   v
-       Meal Categories      Food Properties
-       Breakfast            Vegetarian / Vegan
-       Lunch                Nutritional Properties
-       Dinner               Health-related Properties
-       Snacks               Allergens / Restrictions
-             |                   |
-             +---------+---------+
-                       |
-                       v
-                Combine Results
-                       |
-                       v
+             Original Food Dataset
+                      |
+                      v
+               Pandas Data Loading
+                      |
+                      v
+                Text Normalization
+                      |
+            +---------+---------+
+            |                   |
+            v                   v
+       Ollama LLM         Experta Classification
+            |                   |
+            v                   v
+      Meal Categories      Food Properties
+      - Breakfast          - Vegetarian / Vegan
+      - Lunch              - Nutritional Properties
+      - Dinner             - Health-related Properties
+      - Snacks             - Allergens / Restrictions
+            |                   |
+            +---------+---------+
+                      |
+                      v
+               Combine Results
+                      |
+                      v
               Experta Validation
-                       |
-                +------+------+
-                |             |
-                v             v
-           No Errors       Errors Found
-                |             |
-                v             v
+                      |
+                +-----+-----+
+                |           |
+                v           v
+           No Errors    Errors Found
+                |           |
+                v           v
        food_classification  needs_review
-             _6.csv             .csv
+             _6.csv            .csv
 ```
 
-The pipeline therefore uses Ollama for meal-category classification, Experta for rule-based food-property classification, and a second Experta engine for consistency checking.
+This pipeline prepares enriched food data that can be used by the application's food and meal-planning functionality.
 
-It is a separate food-data preparation process and does not require Ollama when the normal weekly meal-generation service is running.
 ## 6. Laravel Backend
 
-The Laravel backend provides the application's REST API and authentication system.
+The Laravel application, located in `ParallelProgramming/`, provides the REST API and backend functionality.
 
-It uses Laravel Sanctum for API token authentication.
+It uses Laravel Sanctum for API token authentication and MySQL for persistent application data.
 
-Main responsibilities include:
+Its responsibilities include:
 
 - User registration and login.
 - User authentication and logout.
-- Personal and lifestyle information.
+- Personal and lifestyle information management.
 - Health information and dietary preferences.
 - User goals and profile management.
 - Food information retrieval.
@@ -565,9 +501,7 @@ Main responsibilities include:
 - Dashboard data.
 - Food image serving.
 
-### Important API endpoints
-
-The following endpoints are defined in the Laravel API routes:
+### Important API Endpoints
 
 | Method | Endpoint | Purpose |
 |---|---|---|
@@ -579,50 +513,48 @@ The following endpoints are defined in the Laravel API routes:
 | POST | `/api/lifestyle` | Save lifestyle information |
 | POST | `/api/health` | Save health information |
 | POST | `/api/goal` | Save the user's goal |
-| GET | `/api/foods` | Retrieve foods |
+| GET | `/api/foods` | Retrieve available foods |
 | GET | `/api/foods/{foodId}` | Retrieve a specific food |
 | GET | `/api/plan` | Retrieve meal-plan information |
 | GET | `/api/plan/weekly` | Retrieve the weekly plan |
-| POST | `/api/plan/generate` | Laravel-side meal generation |
+| POST | `/api/plan/generate` | Generate a meal plan through the Laravel API implementation |
 | POST | `/api/analyze-image` | Analyze an uploaded image |
 
-**Note about meal generation:** Laravel contains its own `POST /api/plan/generate` implementation through `AIController`. However, the normal Flutter meal-generation workflow described in this README calls the Python FastAPI `/generate` endpoint directly. These are separate generation paths.
+Laravel also contains services and controllers for meal-related operations, allowing the backend to manage application data and provide the functionality required by the mobile application.
 
 ## 7. Technologies Used
 
 | Technology | Usage |
 |---|---|
-| Flutter | Frontend application |
-| PHP / Laravel | REST API backend |
-| Laravel Sanctum | API authentication |
+| Flutter | Mobile application frontend |
+| PHP / Laravel | REST API and backend services |
+| Laravel Sanctum | API token authentication |
 | Python | Meal-generation and food-processing logic |
-| FastAPI | Python API service |
+| FastAPI | Python meal-generation API |
 | Experta | Rule-based expert system |
 | MySQL | Database |
-| Pandas | Food-data processing |
-| Ollama | Food classification using a language model |
+| Pandas | Food dataset processing |
+| Ollama | Language-model-based food classification |
 | Requests | HTTP communication between services |
 
 ## 8. Installation and Setup
 
 ### Prerequisites
 
-Install the following before running the project:
+Install the following:
 
-- PHP and Composer versions compatible with the Laravel project's `composer.json`.
-- Python 3.10 or later.
+- PHP and Composer compatible with the Laravel project.
+- Python and pip.
 - MySQL.
-- Node.js and npm if you need to build or work with Laravel frontend assets.
-- Ollama only if you intend to run the separate food-classification pipeline.
+- Node.js and npm if working with Laravel frontend assets.
+- Ollama, with the `llama3.1:8b` model, if running the separate food-classification pipeline.
 
 ### Step 1 — Clone the repository
 
 ```bash
-git clone https://github.com/blueishhhh/Avocado-Meal-Planner..git
+git clone <repository-url>
 cd Avocado
 ```
-
-Replace the repository URL if the GitHub repository name differs.
 
 ### Step 2 — Set up the Laravel backend
 
@@ -644,7 +576,7 @@ Create the environment file:
 Copy-Item .env.example .env
 ```
 
-Generate the Laravel application key:
+Generate the application key:
 
 ```powershell
 php artisan key:generate
@@ -661,7 +593,7 @@ DB_USERNAME=root
 DB_PASSWORD=
 ```
 
-Make sure the MySQL database exists and has the required application tables.
+Make sure the MySQL database exists and contains the required application tables.
 
 Run migrations if the database has not already been initialized:
 
@@ -669,29 +601,27 @@ Run migrations if the database has not already been initialized:
 php artisan migrate
 ```
 
-Create the public storage link if it has not already been created:
+Create the public storage link:
 
 ```powershell
 php artisan storage:link
 ```
 
-Start Laravel on port 9000:
+Start the Laravel backend:
 
 ```powershell
 php artisan serve --port=9000
 ```
 
-Laravel should now be accessible at:
+The Laravel API will be available at:
 
 ```text
 http://127.0.0.1:9000
 ```
 
-Keep this terminal running.
+### Step 3 — Set up the Python meal-generation service
 
-### Step 3 — Set up the Python meal engine
-
-Open a second terminal in the project root:
+Open another terminal in the project root:
 
 ```powershell
 cd Avocado
@@ -709,15 +639,13 @@ Activate it:
 .\.venv\Scripts\Activate.ps1
 ```
 
-Install the dependencies:
+Install the Python dependencies:
 
 ```powershell
 pip install -r requirements.txt
 ```
 
-Configure the database connection if your MySQL settings differ from the defaults.
-
-The Python service reads these environment variables:
+The Python service reads the following environment variables:
 
 | Variable | Default |
 |---|---|
@@ -728,7 +656,7 @@ The Python service reads these environment variables:
 | `DB_PASSWORD` | Empty |
 | `LARAVEL_URL` | `http://127.0.0.1:9000` |
 
-For example, in PowerShell:
+If your configuration differs, set the appropriate values in PowerShell. For example:
 
 ```powershell
 $env:DB_HOST="127.0.0.1"
@@ -745,34 +673,41 @@ Start FastAPI:
 uvicorn meal_engine_3:app --host 127.0.0.1 --port 8000
 ```
 
-The service should now be accessible at:
+The service will be available at:
 
 ```text
 http://127.0.0.1:8000
 ```
 
-You can check that it is running by opening:
+Its root endpoint can be used to check whether the service is running:
 
 ```text
 http://127.0.0.1:8000/
 ```
 
-The expected response is similar to:
+### Step 4 — Set up the food-classification pipeline (optional)
 
-```json
-{
-  "status": "ok",
-  "engine": "experta rule-based meal planner"
-}
+This step is only required when running `project2_1.py`.
+
+Install and start Ollama, then download the required model:
+
+```powershell
+ollama pull llama3.1:8b
 ```
 
-Keep this terminal running as well.
+Make sure Ollama is running and execute the script from the project root:
 
-### Step 4 — Connect the Flutter application
+```powershell
+python project2_1.py
+```
 
-The Flutter application must use the correct service addresses.
+The script processes the food dataset and generates the classification and review CSV files.
 
-For the normal meal-generation workflow:
+### Step 5 — Connect the Flutter application
+
+Configure the Flutter application with the appropriate backend addresses.
+
+The Python meal-generation endpoint is:
 
 ```text
 POST http://127.0.0.1:8000/generate
@@ -785,44 +720,44 @@ Authorization: Bearer YOUR_ACCESS_TOKEN
 Accept: application/json
 ```
 
-The Flutter application must be configured with addresses that are reachable from its runtime environment. For example, an Android emulator or a physical device may require a different host address instead of `127.0.0.1`.
+The service addresses must be reachable from the environment running Flutter. For example, an Android emulator or physical device may require a different host address instead of `127.0.0.1`.
 
 ## 9. Running the Application
 
-For normal meal generation, start the services in this order:
+For the normal weekly meal-generation functionality:
 
 1. Start MySQL.
-2. Start the Laravel backend on port 9000.
-3. Start the Python FastAPI service on port 8000.
+2. Start the Laravel backend.
+3. Start the Python FastAPI meal-generation service.
 4. Run the Flutter application.
 
-Both Laravel and FastAPI must remain running while the meal-generation feature is being used.
+Laravel and FastAPI must both remain available while the meal-generation functionality is being used.
 
-The Flutter application communicates with FastAPI, and FastAPI communicates with Laravel for token validation and with MySQL for retrieving and saving data.
+Ollama is not needed for normal meal generation. It is only required when running the separate food-classification pipeline.
 
 ## 10. Important Notes
 
-- Do not commit `.env` files or real database credentials.
-- The Laravel `.env.example` file is provided as a configuration template.
-- The Python meal engine connects directly to MySQL; it does not depend on Laravel forwarding database information.
-- The Python service uses Laravel to validate the user's authentication token.
-- Food images are served through Laravel's public storage URLs.
-- Ollama is only needed for the separate food-classification pipeline.
-- The CORS configuration in the Python service is permissive and should be restricted appropriately before production deployment.
-- The database must contain the expected tables and food data before generating meal plans.
+- Keep actual `.env` files and database credentials out of version control.
+- Use `.env.example` as the Laravel configuration template.
+- The Python meal engine connects directly to MySQL for user profiles, food information, and planned meals.
+- Laravel provides authentication services used by the Python meal-generation API.
+- Food images are served through Laravel's public storage.
+- The food-classification pipeline and live meal-generation service have different purposes: one enriches food data, while the other generates personalized meal plans.
+- The database must contain the required tables and food information before meal generation can work.
+- The current FastAPI CORS configuration is permissive and should be restricted appropriately before production deployment.
 
 ## 11. Future Improvements
 
 Potential improvements include:
 
-- More advanced food recommendations and nutritional scoring.
+- More advanced nutritional optimization and food recommendations.
 - Improved meal variety across multiple weeks.
 - More flexible serving-size optimization.
-- Additional dietary and medical restrictions.
+- Additional dietary and health-related rules.
 - Improved food classification and validation.
-- Production deployment and service configuration.
 - More comprehensive automated testing.
+- Production deployment and service configuration.
 
 ---
 
-**AVOCADO** combines conventional backend development with rule-based artificial intelligence to provide personalized meal planning based on nutritional requirements and individual dietary constraints.
+**AVOCADO** combines mobile application development, backend services, nutritional calculations, language-model-assisted food classification, and rule-based artificial intelligence to create personalized weekly meal plans that account for individual nutritional needs and dietary constraints.
